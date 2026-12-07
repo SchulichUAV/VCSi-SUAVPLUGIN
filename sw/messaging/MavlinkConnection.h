@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QBindable>
+#include <QElapsedTimer>
 #include <QProperty>
 #include <QTimer>
 #include <memory>
@@ -21,6 +22,15 @@ class MavlinkConnection : public QObject
     Q_PROPERTY(QString connectionStatus
                READ connectionStatus
                BINDABLE bindableConnectionStatus)
+    Q_PROPERTY(int heartbeatSystemId
+               READ heartbeatSystemId
+               BINDABLE bindableHeartbeatSystemId)
+    Q_PROPERTY(bool heartbeatArmed
+               READ heartbeatArmed
+               BINDABLE bindableHeartbeatArmed)
+    Q_PROPERTY(qint64 heartbeatAgeMs
+               READ heartbeatAgeMs
+               BINDABLE bindableHeartbeatAgeMs)
 
 public:
     explicit MavlinkConnection();
@@ -33,6 +43,12 @@ public:
     QBindable<bool> bindableVehicleConnected();
     QString connectionStatus() const;
     QBindable<QString> bindableConnectionStatus();
+    int heartbeatSystemId() const;
+    QBindable<int> bindableHeartbeatSystemId();
+    bool heartbeatArmed() const;
+    QBindable<bool> bindableHeartbeatArmed();
+    qint64 heartbeatAgeMs() const;
+    QBindable<qint64> bindableHeartbeatAgeMs();
 
     std::shared_ptr<mavsdk::MavlinkPassthrough> mavlinkPassthrough() { return mavlink_passthrough_; }
     std::shared_ptr<mavsdk::System> system() const { return system_; }
@@ -48,6 +64,11 @@ private:
     std::shared_ptr<mavsdk::Action> action_;
     std::shared_ptr<mavsdk::MavlinkPassthrough> mavlink_passthrough_;
     QTimer heartbeatTimeout_;
+    QTimer heartbeatAgeUpdateTimer_;
+    QElapsedTimer lastHeartbeatTimer_;
     QProperty<bool> vehicleConnected_{false};
     QProperty<QString> connectionStatus_{QStringLiteral("Not connected")};
+    QProperty<int> heartbeatSystemId_{0};
+    QProperty<bool> heartbeatArmed_{false};
+    QProperty<qint64> heartbeatAgeMs_{-1};
 };

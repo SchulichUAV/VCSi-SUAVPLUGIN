@@ -81,6 +81,33 @@ ApplicationWindow {
                     ? "#D97706"
                     : "#EF4444"
         }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 16
+
+            Text {
+                text: "System ID: " + (mavlinkConnection.heartbeatAgeMs < 0
+                    ? "Unknown"
+                    : mavlinkConnection.heartbeatSystemId)
+                color: "#E8EAFF"
+            }
+
+            Text {
+                text: "Arm status: " + (mavlinkConnection.heartbeatAgeMs < 0
+                    ? "Unknown"
+                    : mavlinkConnection.heartbeatArmed ? "Armed" : "Disarmed")
+                color: mavlinkConnection.heartbeatAgeMs < 0
+                    ? "#6B7299"
+                    : mavlinkConnection.heartbeatArmed ? "#22C55E" : "#E8EAFF"
+            }
+
+            Text {
+                text: "Last heartbeat: " + (mavlinkConnection.heartbeatAgeMs < 0
+                    ? "Never"
+                    : Number(mavlinkConnection.heartbeatAgeMs / 1000).toFixed(1) + " s ago")
+                color: "#E8EAFF"
+            }
+        }
         TextField {
                 id: parameterSearch
                 Layout.fillWidth: true
@@ -128,7 +155,7 @@ ApplicationWindow {
             }
         }
         TextField {
-                id: parameterSearch
+                id: parameterSearchRtk
                 Layout.fillWidth: true
                 Layout.preferredHeight: 40
                 placeholderText: "Search by ID or display name..."

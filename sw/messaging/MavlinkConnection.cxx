@@ -18,6 +18,14 @@ MavlinkConnection::MavlinkConnection()
         vehicleConnected_ = false;
         connectionStatus_ = QStringLiteral("Heartbeat lost");
     });
+
+    heartbeatAgeUpdateTimer_.setInterval(250);
+    connect(&heartbeatAgeUpdateTimer_, &QTimer::timeout, this, [this]() {
+        if (lastHeartbeatTimer_.isValid()) {
+            heartbeatAgeMs_ = lastHeartbeatTimer_.elapsed();
+        }
+    });
+    heartbeatAgeUpdateTimer_.start();
 }
 
 MavlinkConnection::~MavlinkConnection() = default;
@@ -40,6 +48,30 @@ QString MavlinkConnection::connectionStatus() const {
 
 QBindable<QString> MavlinkConnection::bindableConnectionStatus() {
     return QBindable<QString>(&connectionStatus_);
+}
+
+int MavlinkConnection::heartbeatSystemId() const {
+    return heartbeatSystemId_.value();
+}
+
+QBindable<int> MavlinkConnection::bindableHeartbeatSystemId() {
+    return QBindable<int>(&heartbeatSystemId_);
+}
+
+bool MavlinkConnection::heartbeatArmed() const {
+    return heartbeatArmed_.value();
+}
+
+QBindable<bool> MavlinkConnection::bindableHeartbeatArmed() {
+    return QBindable<bool>(&heartbeatArmed_);
+}
+
+qint64 MavlinkConnection::heartbeatAgeMs() const {
+    return heartbeatAgeMs_.value();
+}
+
+QBindable<qint64> MavlinkConnection::bindableHeartbeatAgeMs() {
+    return QBindable<qint64>(&heartbeatAgeMs_);
 }
 
 void MavlinkConnection::connectAsync(const QString& connectionUrl)
@@ -109,10 +141,16 @@ void MavlinkConnection::subscribeToHeartbeat()
         [this](const mavlink_message_t& message) {
             mavlink_heartbeat_t heartbeat{};
             mavlink_msg_heartbeat_decode(&message, &heartbeat);
+            const auto systemId = static_cast<int>(message.sysid);
+            const bool armed = (heartbeat.base_mode & MAV_MODE_FLAG_SAFETY_ARMED) != 0;
 
-            QMetaObject::invokeMethod(this, [this]() {
+            QMetaObject::invokeMethod(this, [this, systemId, armed]() {
                 vehicleConnected_ = true;
                 connectionStatus_ = QStringLiteral("Heartbeat active");
+                heartbeatSystemId_ = systemId;
+                heartbeatArmed_ = armed;
+                lastHeartbeatTimer_.start();
+                heartbeatAgeMs_ = 0;
                 heartbeatTimeout_.start();
             }, Qt::QueuedConnection);
 
@@ -120,7 +158,6 @@ void MavlinkConnection::subscribeToHeartbeat()
                      << "system=" << message.sysid
                      << "component=" << message.compid
                      << "type=" << heartbeat.type
-                     << "armed=" << ((heartbeat.base_mode &
-                                      MAV_MODE_FLAG_SAFETY_ARMED) != 0);
+                     << "armed=" << armed;
         });
 }
