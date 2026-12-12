@@ -3,12 +3,10 @@ import QtQuick.Controls
 import QmlExtension 1.0
 import QtQuick.Layouts
 
-ApplicationWindow {
+Rectangle {
     id: window
     width: 640
     height: 480
-    visible: true
-    title: "Suav"
     color: "#0F1117"
 
     ColumnLayout {

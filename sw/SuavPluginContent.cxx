@@ -1,6 +1,8 @@
 #include <SuavPluginContent.h>
 
 #include <LmCdl/I_QmlApi.h>
+#include <LmCdl/I_VcsiApplicationApi.h>
+#include <LmCdl/I_VcsiWidgetExtensionApi.h>
 #include <LmCdl/I_VehicleCollectionApi.h>
 #include <actions/ActionsView.h>
 #include <casino/CasinoModule.h>
@@ -27,7 +29,9 @@ SuavPluginContent::SuavPluginContent(
     , mavlinkConnection_(std::make_unique<MavlinkConnection>())
     , parameterModule_(std::make_unique<ParameterModule>(*mavlinkConnection_))
     , rtkModule_(std::make_unique<RtkModule>(*mavlinkConnection_))
-    , mainView_(std::make_unique<SuavView>(qmlApi_, *rtkModule_, *mavlinkConnection_, *parameterModule_))
+    , mainView_(std::make_unique<SuavView>(
+        qmlApi_, vcsiApplicationApi.widgetExtensionApi().dockableApi(),
+        *rtkModule_, *mavlinkConnection_, *parameterModule_))
     , actionsView_(std::make_unique<ActionsView>(qmlApi_, vcsiApplicationApi, collectionApi_))
 {
     installSuavFileLogger();
